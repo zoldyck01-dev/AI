@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Bil Assistant — Gemini AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg-base: #000000;
+      --bg-surface: #0c0c0c;
+      --bg-raised: #111111;
+      --bg-hover: #1a1a1a;
+      --border: #222222;
+      --text-primary: #ededed;
+      --text-secondary: #a0a0a0;
+      --user-bubble: #1f1f1f;
+      --ai-bubble: #0a0a0a;
+      --sidebar-width: 260px;
+      --header-h: 60px;
+      --font: 'Inter', sans-serif;
+    }
+    [data-theme="light"] {
+      --bg-base: #f5f5f5;
+      --bg-surface: #ffffff;
+      --bg-raised: #eaeaea;
+      --text-primary: #111111;
+      --border: #cccccc;
+    }
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font);
+      height: 100dvh;
+      overflow: hidden;
+      width: 100%;
+    }
+    .layout { display: flex; height: 100dvh; overflow: hidden; }
+    header {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--header-h);
+      background: var(--bg-surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; z-index: 200; backdrop-filter: blur(12px);
+      background-color: rgba(0,0,0,0.7);
+    }
+    [data-theme="light"] header { background-color: rgba(255,255,255,0.8); }
+    .logo-box { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .logo-icon { width: 36px; height: 36px; background: var(--bg-raised); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; border: 1px solid var(--border); }
+    .logo-text h1 { font-size: 16px; font-weight: 600; }
+    .logo-text span { font-size: 11px; color: var(--text-secondary); }
+    .header-actions { display: flex; gap: 10px; }
+    .icon-btn { width: 36px; height: 36px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .theme-toggle { width: 44px; height: 30px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 30px; cursor: pointer; position: relative; }
+    .theme-toggle::after { content: ''; width: 22px; height: 22px; background: white; border-radius: 50%; position: absolute; top: 3px; left: 3px; transition: 0.2s; }
+    [data-theme="light"] .theme-toggle::after { transform: translateX(14px); background: #111; }
+    .hamburger { display: none; background: none; border: none; font-size: 24px; color: var(--text-primary); cursor: pointer; }
+    .sidebar {
+      position: fixed; top: var(--header-h); left: 0; width: var(--sidebar-width);
+      height: calc(100dvh - var(--header-h)); background: var(--bg-surface);
+      border-right: 1px solid var(--border); padding: 20px 16px;
+      display: flex; flex-direction: column; transition: transform 0.25s; z-index: 150;
+      overflow-y: auto;
+    }
+    .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 140; }
+    .sidebar-backdrop.active { display: block; }
+    .nav-btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: transparent; border: none; border-radius: 12px; color: var(--text-secondary); font-size: 14px; font-weight: 500; cursor: pointer; margin-bottom: 6px; }
+    .nav-btn:hover, .nav-btn.active { background: var(--bg-raised); color: var(--text-primary); }
+    .sidebar-section-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin: 20px 0 10px 8px; }
+    .social-links-sidebar { display: flex; gap: 16px; justify-content: center; margin: 20px 0; }
+    .social-icon { width: 40px; height: 40px; background: var(--bg-raised); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; border: 1px solid var(--border); }
+    .upgrade-btn { width: 100%; padding: 12px; background: #1f1f1f; border: 1px solid var(--border); border-radius: 12px; color: white; font-weight: 600; margin-top: auto; cursor: pointer; }
+    .logout-btn { width: 100%; padding: 10px; background: transparent; border: 1px solid var(--border); border-radius: 10px; color: var(--text-secondary); margin-top: 12px; cursor: pointer; }
+    .main-wrapper { margin-left: var(--sidebar-width); margin-top: var(--header-h); height: calc(100dvh - var(--header-h)); flex: 1; position: relative; overflow: hidden; }
+    .chat-page { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; z-index: 1; }
+    .gen-page, .tech-page, .soon-page { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow-y: auto; padding: 32px; display: none; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+    .message { display: flex; flex-direction: column; max-width: 80%; animation: fadeIn 0.2s ease; }
+    .message.user { align-self: flex-end; }
+    .message.ai { align-self: flex-start; }
+    .msg-bubble { padding: 12px 18px; border-radius: 20px; font-size: 14px; line-height: 1.5; background: var(--user-bubble); border: 1px solid var(--border); }
+    .message.ai .msg-bubble { background: var(--ai-bubble); }
+    .input-area { padding: 12px 24px 20px; background: var(--bg-surface); border-top: 1px solid var(--border); display: flex; gap: 12px; align-items: flex-end; }
+    .input-wrap { flex: 1; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 28px; display: flex; align-items: center; padding: 4px 8px 4px 16px; }
+    .input-wrap textarea { flex: 1; background: none; border: none; outline: none; color: var(--text-primary); font-family: var(--font); font-size: 16px; resize: none; padding: 14px 0; min-height: 56px; max-height: 150px; }
+    .attach-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text-secondary); padding: 6px; }
+    .send-btn { width: 48px; height: 48px; border-radius: 30px; background: white; color: black; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .welcome-icon { font-size: 64px; }
+    .welcome-title { font-size: 32px; font-weight: 700; background: linear-gradient(135deg, #fff, #aaa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px; }
+    .chip { padding: 8px 16px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 40px; font-size: 13px; cursor: pointer; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+    @media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .main-wrapper { margin-left: 0; } .hamburger { display: block; } }
+  </style>
+</head>
+<body>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+<header>
+  <div class="logo-box" id="logoBox">
+    <div class="logo-icon">🌟</div>
+    <div class="logo-text"><h1>Bil Assistant</h1><span>AI · Gemini · Cerdas</span></div>
+  </div>
+  <div class="header-actions">
+    <button class="theme-toggle" onclick="toggleTheme()"></button>
+    <button class="icon-btn" onclick="resetChat()"><i class="fas fa-undo-alt"></i></button>
+    <button class="hamburger" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-section-title">Navigasi</div>
+    <button class="nav-btn active" data-page="chat" onclick="navigate('chat',this)"><i class="fas fa-comment-dots"></i> Chat AI</button>
+    <button class="nav-btn" data-page="generate" onclick="navigate('generate',this)"><i class="fas fa-palette"></i> Generate Gambar</button>
+    <button class="nav-btn" data-page="tech" onclick="navigate('tech',this)"><i class="fas fa-microchip"></i> Teknologi</button>
+    <button class="nav-btn" data-page="soon" onclick="navigate('soon',this)"><i class="fas fa-rocket"></i> Coming Soon</button>
+    <div class="sidebar-section-title">Komunitas</div>
+    <div class="social-links-sidebar">
+      <div class="social-icon" onclick="window.open('https://www.tiktok.com','_blank')"><i class="fab fa-tiktok"></i></div>
+      <div class="social-icon" onclick="window.open('https://www.instagram.com','_blank')"><i class="fab fa-instagram"></i></div>
+      <div class="social-icon" onclick="window.open('https://telegram.org','_blank')"><i class="fab fa-telegram"></i></div>
+    </div>
+    <button class="upgrade-btn" onclick="showUpgradeNotice()"><i class="fas fa-gem"></i> Upgrade ke Pro</button>
+    <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+  </aside>
+
+  <div class="main-wrapper">
+    <!-- Chat Page -->
+    <div class="chat-page" id="page-chat">
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-welcome" id="chatWelcome" style="text-align: center; margin-top: 20%;">
+          <div class="welcome-icon">🌟</div>
+          <div class="welcome-title">Bil Assistant</div>
+          <div style="color: var(--text-secondary); margin: 20px;">Didukung Gemini 2.0 Flash — siap membantu</div>
+          <div class="quick-chips">
+            <div class="chip" onclick="quickAsk('Ceritakan tentang dirimu')">Kenalan yuk</div>
+            <div class="chip" onclick="quickAsk('Buatkan kode HTML sederhana')">Bantu coding</div>
+            <div class="chip" onclick="quickAsk('Rekomendasi film bagus')">Rekomendasi film</div>
+          </div>
+        </div>
+      </div>
+      <div class="input-area">
+        <div class="input-wrap">
+          <button class="attach-btn" id="attachMediaBtn"><i class="fas fa-paperclip"></i></button>
+          <textarea id="userInput" placeholder="Ketik pesan..." rows="1"></textarea>
+        </div>
+        <button class="send-btn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+      </div>
+    </div>
+
+    <!-- Generate Gambar (demo) -->
+    <div class="gen-page" id="page-generate">
+      <h2><i class="fas fa-magic"></i> Generate Gambar AI</h2>
+      <textarea id="imagePrompt" rows="3" placeholder="Deskripsi gambar..." style="width:100%; background:var(--bg-raised); border:1px solid var(--border); border-radius:20px; padding:14px;"></textarea>
+      <button onclick="generateImageDemo()" style="margin-top:20px; background:white; color:black; border:none; border-radius:40px; padding:12px 28px;">Generate</button>
+      <div id="genResult" style="margin-top:20px;"></div>
+    </div>
+
+    <!-- Teknologi -->
+    <div class="tech-page" id="page-tech">
+      <h2><i class="fas fa-microchip"></i> Teknologi & AI Core</h2>
+      <p>Model: <strong>Gemini 2.0 Flash</strong> — respons cepat & multi-bahasa.</p>
+      <div style="margin-top:20px;">
+        <div class="tech-card" style="background:var(--bg-surface); padding:20px; border-radius:20px;">✨ Privasi lokal (data tersimpan di browser)</div>
+        <div class="tech-card" style="margin-top:12px;">⚡ Streaming & real-time</div>
+      </div>
+    </div>
+
+    <!-- Coming Soon -->
+    <div class="soon-page" id="page-soon">
+      <h2><i class="fas fa-rocket"></i> Fitur Masa Depan</h2>
+      <p>Voice Assistant, Cloud Sync, Analisis Dokumen</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==================== KONFIGURASI GEMINI ====================
+  // Gunakan model yang valid: gemini-2.0-flash (atau gemini-1.5-pro)
+  const GEMINI_API_KEY = "AIzaSyCqFhMGN67AZ9hyFWmYaCtm-XvwtRWVfb8";
+  const MODEL_NAME = "gemini-2.0-flash";  // <--- PERBAIKAN: model yang benar
+  const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${GEMINI_API_KEY}`;
+
+  let chatHistory = [];
+  let isLoading = false;
+
+  // ==================== FUNGSI UTAMA ====================
+  async function callGemini(userMessage) {
+    try {
+      // Siapkan konteks (5 pesan terakhir)
+      let contents = [];
+      for (let i = Math.max(0, chatHistory.length - 6); i < chatHistory.length; i++) {
+        const msg = chatHistory[i];
+        if (msg.role === 'user') contents.push({ role: "user", parts: [{ text: msg.content }] });
+        else if (msg.role === 'ai') contents.push({ role: "model", parts: [{ text: msg.content }] });
+      }
+      contents.push({ role: "user", parts: [{ text: userMessage }] });
+      
+      const requestBody = {
+        contents: contents,
+        generationConfig: { temperature: 0.7, maxOutputTokens: 800 }
+      };
+      
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody)
+      });
+      
+      if (!response.ok) {
+        let errorDetail = await response.text();
+        // Parsing error agar lebih jelas
+        let errorMessage = `HTTP ${response.status}`;
+        try {
+          const errJson = JSON.parse(errorDetail);
+          errorMessage = errJson.error?.message || errorDetail;
+        } catch(e) { errorMessage = errorDetail; }
+        throw new Error(`${errorMessage.substring(0, 200)}`);
+      }
+      
+      const data = await response.json();
+      const aiReply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!aiReply) throw new Error("Respons kosong dari Gemini");
+      return aiReply;
+    } catch (err) {
+      console.error("Gemini error:", err);
+      // Kembalikan pesan error yang informatif
+      return `❌ Gagal terhubung ke Gemini.\n\nDetail: ${err.message}\n\nCoba periksa:\n• Koneksi internet\n• API Key (pastikan aktif)\n• Kuota harian (cek di Google AI Studio)`;
+    }
+  }
+
+  function addMessage(role, text, isError = false) {
+    const container = document.getElementById('chatMessages');
+    const welcomeDiv = document.getElementById('chatWelcome');
+    if (welcomeDiv && container.children.length > 0 && welcomeDiv.style.display !== 'none') {
+      welcomeDiv.style.display = 'none';
+    }
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `message ${role}`;
+    const formatted = (text || '').replace(/\n/g, '<br>');
+    msgDiv.innerHTML = `<div class="msg-bubble" style="${isError ? 'border-left: 3px solid #ff5555;' : ''}">${formatted}</div><div class="msg-meta" style="font-size:10px; color:gray; margin-top:4px;">${new Date().toLocaleTimeString()}</div>`;
+    container.appendChild(msgDiv);
+    container.scrollTop = container.scrollHeight;
+    if (!isError && role !== 'error') {
+      chatHistory.push({ role: role, content: text });
+      if (chatHistory.length > 30) chatHistory.shift();
+    }
+    saveToLocal();
+  }
+
+  function showTyping() {
+    const container = document.getElementById('chatMessages');
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'message ai';
+    typingDiv.id = 'typingIndicator';
+    typingDiv.innerHTML = `<div class="msg-bubble"><i class="fas fa-spinner fa-pulse"></i> Bil Assistant sedang mengetik...</div>`;
+    container.appendChild(typingDiv);
+    container.scrollTop = container.scrollHeight;
+  }
+  function removeTyping() {
+    const typing = document.getElementById('typingIndicator');
+    if (typing) typing.remove();
+  }
+
+  async function sendMessage() {
+    if (isLoading) {
+      addMessage('ai', "⏳ Tunggu sebentar, AI masih merespon...", true);
+      return;
+    }
+    const input = document.getElementById('userInput');
+    const text = input.value.trim();
+    if (!text) return;
+    addMessage('user', text);
+    input.value = '';
+    input.style.height = 'auto';
+    isLoading = true;
+    showTyping();
+    const reply = await callGemini(text);
+    removeTyping();
+    // Jika reply mengandung indikasi error, tampilkan sebagai error
+    const isError = reply.includes("❌ Gagal") || reply.includes("HTTP");
+    addMessage('ai', reply, isError);
+    isLoading = false;
+  }
+
+  function quickAsk(text) {
+    document.getElementById('userInput').value = text;
+    navigate('chat', document.querySelector('.nav-btn[data-page="chat"]'));
+    setTimeout(() => sendMessage(), 200);
+  }
+
+  function resetChat() {
+    if (confirm("Hapus semua percakapan?")) {
+      chatHistory = [];
+      localStorage.removeItem('bilChatHistory');
+      document.getElementById('chatMessages').innerHTML = `
+        <div class="chat-welcome" id="chatWelcome" style="text-align: center; margin-top: 20%;">
+          <div class="welcome-icon">🌟</div>
+          <div class="welcome-title">Bil Assistant</div>
+          <div style="color: var(--text-secondary); margin: 20px;">Didukung Gemini 2.0 Flash — siap membantu</div>
+          <div class="quick-chips">
+            <div class="chip" onclick="quickAsk('Ceritakan tentang dirimu')">Kenalan yuk</div>
+            <div class="chip" onclick="quickAsk('Buatkan kode HTML sederhana')">Bantu coding</div>
+            <div class="chip" onclick="quickAsk('Rekomendasi film bagus')">Rekomendasi film</div>
+          </div>
+        </div>`;
+    }
+  }
+
+  function saveToLocal() {
+    localStorage.setItem('bilChatHistory', JSON.stringify(chatHistory));
+  }
+  function loadFromLocal() {
+    const saved = localStorage.getItem('bilChatHistory');
+    if (saved) {
+      try {
+        const history = JSON.parse(saved);
+        for (let msg of history) {
+          addMessage(msg.role, msg.content);
+        }
+      } catch(e) {}
+    }
+  }
+
+  // ==================== NAVIGASI & UI ====================
+  function navigate(page, btn) {
+    document.querySelectorAll('[id^="page-"]').forEach(p => p.style.display = 'none');
+    document.getElementById(`page-${page}`).style.display = (page === 'chat') ? 'flex' : 'block';
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    if (window.innerWidth <= 768) closeSidebar();
+    if (page === 'chat') document.getElementById('userInput').focus();
+  }
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarBackdrop').classList.toggle('active'); }
+  function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarBackdrop').classList.remove('active'); }
+  function toggleTheme() {
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('bilTheme', theme);
+  }
+  function showUpgradeNotice() { alert("🚀 Fitur Pro akan segera hadir: Voice AI, Analisis Gambar, Cloud Sync."); }
+  function logout() { if(confirm("Logout akan menghapus data chat. Lanjutkan?")) { localStorage.clear(); location.reload(); } }
+  function generateImageDemo() {
+    const prompt = document.getElementById('imagePrompt').value;
+    if (!prompt) return alert("Masukkan deskripsi.");
+    document.getElementById('genResult').innerHTML = `<i class="fas fa-spinner fa-pulse"></i> Membuat gambar...`;
+    setTimeout(() => {
+      document.getElementById('genResult').innerHTML = `<img src="https://picsum.photos/seed/${Math.random()}/400/400" style="max-width:100%; border-radius:20px;"><br><i>Demo: placeholder (fitur gambar penuh segera hadir)</i>`;
+    }, 1500);
+  }
+
+  // Event listeners
+  document.getElementById('userInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+  document.getElementById('userInput').addEventListener('input', function() { this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 150) + 'px'; });
+  document.getElementById('attachMediaBtn').addEventListener('click', () => alert("📸 Fitur upload gambar akan hadir di update selanjutnya."));
+
+  // Inisialisasi tema & muat riwayat
+  if (localStorage.getItem('bilTheme')) document.documentElement.setAttribute('data-theme', localStorage.getItem('bilTheme'));
+  loadFromLocal();
+
+  // Test koneksi API saat pertama kali (opsional)
+  window.onload = () => {
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${GEMINI_API_KEY}`)
+      .then(res => {
+        if (!res.ok) console.warn("⚠️ API key mungkin tidak valid atau kuota habis");
+        else console.log("✅ Gemini API siap digunakan");
+      })
+      .catch(e => console.warn("Gagal konek ke API:", e));
+  };
+</script>
+</body>
+</html>
